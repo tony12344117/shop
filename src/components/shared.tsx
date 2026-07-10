@@ -31,11 +31,12 @@ export function EmptyState({ emoji, title, desc, large = false }: {
   );
 }
 
-/** 실시간/예시 데이터 배지 */
-export function SourceBadge({ live }: { live: boolean }) {
+/** 데이터 출처 배지: 실시간 조회 / 직접 입력 / 예시 데이터 */
+export function SourceBadge({ product }: { product: { live: boolean; manual?: boolean | undefined } }) {
+  const kind = product.live ? 'live' : product.manual ? 'manual' : 'demo';
   return (
-    <span className={`pm-source-badge ${live ? 'pm-source-badge--live' : ''}`}>
-      {live ? '실시간' : '예시 데이터'}
+    <span className={`pm-source-badge pm-source-badge--${kind}`}>
+      {kind === 'live' ? '실시간' : kind === 'manual' ? '직접 입력' : '예시 데이터'}
     </span>
   );
 }

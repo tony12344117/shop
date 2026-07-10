@@ -62,6 +62,25 @@ export function computeDeal(orig: number, seller: string): { final: number; rows
   return { final, rows };
 }
 
+/** 사용자가 직접 입력한 상품명·가격 → ProductInfo (실제 가격 기반 계산) */
+export function buildManualProduct(url: string | null, name: string, price: number): ProductInfo {
+  const seller = url ? detectSeller(url) : '기타';
+  const deal = computeDeal(price, seller);
+  const info: ProductInfo = {
+    id: `manual:${hash(url ?? name)}`,
+    live: false,
+    manual: true,
+    emoji: SELLER_EMOJI[seller] ?? '🛍️',
+    name,
+    seller,
+    orig: price,
+    final: deal.final,
+    rows: deal.rows
+  };
+  if (url) info.url = url;
+  return info;
+}
+
 /** 서버가 조회한 실제 상품 정보 → ProductInfo */
 export function buildLiveProduct(url: string, payload: LiveProductPayload): ProductInfo {
   const seller = detectSeller(url);

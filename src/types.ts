@@ -41,6 +41,8 @@ export interface ProductInfo {
   url?: string;
   /** true면 실제 상품 페이지에서 조회한 데이터 */
   live: boolean;
+  /** true면 사용자가 직접 입력한 상품명·가격 */
+  manual?: boolean;
 }
 
 /** /api/product 응답 — 서버가 상품 페이지에서 추출한 원시 정보 */
@@ -81,4 +83,4 @@ export interface DBData {
   products: Record<string, ProductInfo>;
 }
 
-export type Screen = 'home' | 'analyzing' | 'result' | 'saved';
+export type Screen = 'home' | 'analyzing' | 'failed' | 'result' | 'saved';

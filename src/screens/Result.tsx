@@ -76,7 +76,7 @@ export function Result({ product: p, onBack }: ResultProps) {
           <div className="pm-hero-prod">
             <Thumb emoji={p.emoji} image={p.image} size={34} />
             <span className="pm-hero-name">{p.name}</span>
-            <SourceBadge live={p.live} />
+            <SourceBadge product={p} />
           </div>
           <div className="pm-hero-sub">이만큼 아낄 수 있어요</div>
           <div className="pm-hero-amount">{fmt(counted)}</div>
