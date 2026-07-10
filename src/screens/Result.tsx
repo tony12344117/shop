@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CATALOG } from '@/data/catalog';
-import { getVerdict } from '@/data/pricing';
+import { getHistoryStats, getVerdict } from '@/data/pricing';
 import { db } from '@/data/store';
 import { useDB } from '@/hooks/useDB';
 import { useCountUp } from '@/hooks/useCountUp';
 import { fmt } from '@/lib/format';
 import { useToast } from '@/components/Toast';
+import { PriceChart } from '@/components/PriceChart';
 import type { ProductId } from '@/types';
 
 interface ResultProps {
@@ -27,6 +28,7 @@ export function Result({ productId, onBack }: ResultProps) {
     return () => clearTimeout(t);
   }, []);
 
+  const stats = useMemo(() => getHistoryStats(productId), [productId]);
   const verdict = useMemo(() => getVerdict(productId), [productId]);
   const isBuy = verdict.type === 'buy';
 
@@ -45,11 +47,26 @@ export function Result({ productId, onBack }: ResultProps) {
     toast(on ? '가격이 내려가면 알려드릴게요' : '가격 알림을 껐어요');
   };
 
+  const onShare = async () => {
+    const text = `${p.name} — 정가 ${fmt(p.orig)} → 최종 ${fmt(p.final)} (${fmt(save)} 절약!) #PriceMate`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'PriceMate 가격 분석', text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      toast('분석 결과를 복사했어요');
+    } catch {
+      /* 공유 취소 또는 클립보드 불가 — 조용히 무시 */
+    }
+  };
+
   return (
     <div className="pm-screen">
       <header className="pm-result-head">
         <button type="button" className="pm-back-btn" onClick={onBack} aria-label="홈으로 돌아가기">←</button>
         <h1 className="pm-result-title">분석 결과</h1>
+        <button type="button" className="pm-share-btn" onClick={onShare} aria-label="분석 결과 공유">공유</button>
       </header>
 
       <div className="pm-result-scroll">
@@ -92,6 +109,15 @@ export function Result({ productId, onBack }: ResultProps) {
             <span className="pm-verdict-title" style={{ color: isBuy ? '#0BA55D' : '#B25E00' }}>{verdict.title}</span>
             <span className="pm-verdict-desc">{verdict.desc}</span>
           </span>
+        </section>
+
+        {/* 30일 가격 추이 — 판단의 근거 */}
+        <section className="pm-chart-card" aria-label="최근 30일 가격 추이">
+          <div className="pm-chart-head">
+            <h2 className="pm-chart-title">최근 30일 가격 추이</h2>
+            <span className="pm-chart-sub">평균 {fmt(stats.avg30)}</span>
+          </div>
+          <PriceChart stats={stats} />
         </section>
 
         {/* 할인 내역 */}
