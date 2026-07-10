@@ -91,6 +91,7 @@ export function PriceChart({ stats }: PriceChartProps) {
             y={Math.min(minPt.cy + 16, H - PAD_BOTTOM - 2)}
             textAnchor={minPt.cx > W * 0.66 ? 'end' : 'middle'}
             fontSize="10" fill="#8B95A1" fontWeight="600"
+            stroke="#FFFFFF" strokeWidth="3" paintOrder="stroke"
           >
             최저 {fmt(min30)}
           </text>
