@@ -1,0 +1,30 @@
+{
+  "name": "pricemate",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "지금 사는 가격, 진짜 최저가일까요? — 상품 링크를 붙여넣으면 쿠폰·카드 즉시할인·적립 혜택까지 조합해 최종 예상 결제가를 계산해 주는 가격 분석 앱입니다.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tony12344117/shop.git"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.1.4"
+  }
+}
