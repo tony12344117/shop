@@ -4,6 +4,18 @@
 
 핵심 경험: **"5초 안에 지금 사는 것이 이득인지 판단할 수 있다."**
 
+## 실시간 조회 동작 방식
+
+실제 상품 링크(`https://…`)를 입력하면 dev/preview 서버에 내장된 `/api/product`가
+상품 페이지를 서버 사이드로 가져와 **JSON-LD → OpenGraph → `<title>`** 순서로
+실제 상품명·가격·이미지를 추출하고, 그 가격 위에 판매처별 쿠폰/카드/적립 규칙
+(`src/data/pricing.ts`의 `computeDeal`)을 계산합니다. 조회에 실패하면 데모
+카탈로그로 폴백하며, 결과 화면 배지로 **실시간 / 예시 데이터**를 구분해 보여줍니다.
+
+- API 서버 로직: `server/productApi.ts` — SSRF 가드(사설망 차단), 리다이렉트 hop별 재검증, 10초 타임아웃, 1.5MB 응답 상한
+- 실배포 시 같은 핸들러를 서버리스 함수(Vercel/Cloudflare)로 옮기면 됩니다
+- 일부 대형 몰(쿠팡 등)은 봇 차단이 있어 조회가 실패할 수 있고, 그 경우에도 앱은 데모 데이터로 자연스럽게 동작합니다
+
 ## 실행
 
 ```bash
@@ -33,9 +45,10 @@ npm run preview    # 빌드 결과 미리보기 (http://localhost:4173)
 src/
 ├── types.ts            도메인 모델 (Product, DiscountRow, Verdict, DBData …)
 ├── data/
-│   ├── catalog.ts      상품 카탈로그 · 판매처 매핑
-│   ├── pricing.ts      링크→상품 해석 · 30일 가격 히스토리 · 구매 판단
-│   └── store.ts        localStorage 영속 스토어 (불변 업데이트 + subscribe)
+│   ├── catalog.ts      데모 카탈로그 · 판매처 매핑
+│   ├── pricing.ts      할인 계산 엔진(computeDeal) · 가격 히스토리 · 구매 판단
+│   ├── live.ts         /api/product 클라이언트 (실패 시 데모 폴백)
+│   └── store.ts        localStorage 영속 스토어 (상품 스냅샷 포함)
 ├── hooks/              useDB · useCountUp · useProgress
 ├── components/         Toast · NavBar · PriceChart · 공용(Thumb/EmptyState)
 ├── screens/            Home · Analyzing · Result(lazy) · Saved(lazy)

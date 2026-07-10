@@ -1,11 +1,16 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
-/** 이모지 썸네일 사각형 — 목록/카드 공용 */
-export function Thumb({ emoji, size = 46 }: { emoji: string; size?: number }) {
+/** 이모지/이미지 썸네일 사각형 — 목록/카드 공용. 이미지 로드 실패 시 이모지 폴백 */
+export function Thumb({ emoji, image, size = 46 }: { emoji: string; image?: string | undefined; size?: number }) {
+  const [broken, setBroken] = useState(false);
   const fontSize = Math.round(size / 2);
   return (
     <span className="pm-thumb" aria-hidden style={{ width: size, height: size, fontSize }}>
-      {emoji}
+      {image && !broken ? (
+        <img className="pm-thumb-img" src={image} alt="" loading="lazy" onError={() => setBroken(true)} />
+      ) : (
+        emoji
+      )}
     </span>
   );
 }
@@ -23,5 +28,14 @@ export function EmptyState({ emoji, title, desc, large = false }: {
       <span className="pm-empty-title">{title}</span>
       <span className="pm-empty-desc">{desc}</span>
     </div>
+  );
+}
+
+/** 실시간/예시 데이터 배지 */
+export function SourceBadge({ live }: { live: boolean }) {
+  return (
+    <span className={`pm-source-badge ${live ? 'pm-source-badge--live' : ''}`}>
+      {live ? '실시간' : '예시 데이터'}
+    </span>
   );
 }

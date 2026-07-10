@@ -41,7 +41,20 @@ Note: `/opt/pw-browsers/chromium` may not exist — glob for `/opt/pw-browsers/c
 - Persistence: reload keeps state (localStorage `pricemate.db.v1`); corrupted JSON in that key must recover to seed. For empty states set `{"analyses":[],"saved":[],"alerts":{}}` and reload — `localStorage.clear()` alone re-seeds demo data.
 - Reduced motion: context `reducedMotion: 'reduce'` — analysis completes ~4x faster, count-up lands instantly on the final amount.
 
+## Live product lookup (/api/product)
+
+- The dev/preview server hosts `/api/product?url=` (see `server/productApi.ts`). This sandbox's
+  network policy blocks real malls (CONNECT 403), so verify with a local mock shop serving
+  JSON-LD/OG pages and launch preview with `PRICEMATE_ALLOW_LOCAL=1` (lifts the SSRF localhost guard).
+  A mock-shop recipe lives in the session scratchpad as `mock-shop.mjs` — recreate: JSON-LD page,
+  OG-only page, 302 redirect page, and an empty page for the 422 path.
+- Result screen shows a `.pm-source-badge` — `실시간` for live data, `예시 데이터` for demo fallback.
+- Live products persist in localStorage (`products` map) and re-fetch on tap from lists.
+
 ## Gotchas
+
+- The home form has `noValidate` — `input[type=url]` would otherwise silently block submit
+  for non-URL demo inputs (regression to watch).
 
 - Pretendard font CDN is blocked by the sandbox proxy → `ERR_TUNNEL_CONNECTION_FAILED` console errors are expected noise; filter them out when asserting "no JS errors".
 - The month chip (`.pm-month-chip`) exists only on the home screen — navigate home before reading it.

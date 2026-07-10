@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CATALOG } from '@/data/catalog';
 import { getHistoryStats, getVerdict } from '@/data/pricing';
 import { db } from '@/data/store';
 import { useDB } from '@/hooks/useDB';
@@ -7,17 +6,17 @@ import { useCountUp } from '@/hooks/useCountUp';
 import { fmt } from '@/lib/format';
 import { useToast } from '@/components/Toast';
 import { PriceChart } from '@/components/PriceChart';
-import type { ProductId } from '@/types';
+import { SourceBadge, Thumb } from '@/components/shared';
+import type { ProductInfo } from '@/types';
 
 interface ResultProps {
-  productId: ProductId;
+  product: ProductInfo;
   onBack: () => void;
 }
 
-export function Result({ productId, onBack }: ResultProps) {
+export function Result({ product: p, onBack }: ResultProps) {
   const data = useDB();
   const toast = useToast();
-  const p = CATALOG[productId];
   const save = p.orig - p.final;
   const savePct = p.orig ? Math.round((save / p.orig) * 100) : 0;
 
@@ -28,22 +27,22 @@ export function Result({ productId, onBack }: ResultProps) {
     return () => clearTimeout(t);
   }, []);
 
-  const stats = useMemo(() => getHistoryStats(productId), [productId]);
-  const verdict = useMemo(() => getVerdict(productId), [productId]);
+  const stats = useMemo(() => getHistoryStats(p.id, p.final), [p.id, p.final]);
+  const verdict = useMemo(() => getVerdict(p.id, p.final), [p.id, p.final]);
   const isBuy = verdict.type === 'buy';
 
-  const savedNow = data.saved.some(s => s.id === productId);
-  const alertOn = !!data.alerts[productId];
+  const savedNow = data.saved.some(s => s.id === p.id);
+  const alertOn = !!data.alerts[p.id];
 
   const onSave = () => {
     if (savedNow) { toast('이미 저장된 상품이에요'); return; }
-    db.addSaved(productId);
+    db.addSaved(p);
     toast('저장 목록에 추가했어요');
   };
 
   const onAlert = () => {
     const on = !alertOn;
-    db.setAlert(productId, on);
+    db.setAlert(p.id, on);
     toast(on ? '가격이 내려가면 알려드릴게요' : '가격 알림을 껐어요');
   };
 
@@ -51,10 +50,12 @@ export function Result({ productId, onBack }: ResultProps) {
     const text = `${p.name} — 정가 ${fmt(p.orig)} → 최종 ${fmt(p.final)} (${fmt(save)} 절약!) #PriceMate`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'PriceMate 가격 분석', text });
+        const payload: ShareData = { title: 'PriceMate 가격 분석', text };
+        if (p.url) payload.url = p.url;
+        await navigator.share(payload);
         return;
       }
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(p.url ? `${text}\n${p.url}` : text);
       toast('분석 결과를 복사했어요');
     } catch {
       /* 공유 취소 또는 클립보드 불가 — 조용히 무시 */
@@ -73,8 +74,9 @@ export function Result({ productId, onBack }: ResultProps) {
         {/* 절약 금액이 가장 먼저 — 핵심 경험 */}
         <section className="pm-hero" aria-label="절약 금액">
           <div className="pm-hero-prod">
-            <span className="pm-hero-emoji" aria-hidden>{p.emoji}</span>
+            <Thumb emoji={p.emoji} image={p.image} size={34} />
             <span className="pm-hero-name">{p.name}</span>
+            <SourceBadge live={p.live} />
           </div>
           <div className="pm-hero-sub">이만큼 아낄 수 있어요</div>
           <div className="pm-hero-amount">{fmt(counted)}</div>
@@ -115,7 +117,7 @@ export function Result({ productId, onBack }: ResultProps) {
         <section className="pm-chart-card" aria-label="최근 30일 가격 추이">
           <div className="pm-chart-head">
             <h2 className="pm-chart-title">최근 30일 가격 추이</h2>
-            <span className="pm-chart-sub">평균 {fmt(stats.avg30)}</span>
+            <span className="pm-chart-sub">{p.live ? '예상 추이 · ' : ''}평균 {fmt(stats.avg30)}</span>
           </div>
           <PriceChart stats={stats} />
         </section>

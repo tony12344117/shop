@@ -1,42 +1,46 @@
 import { memo } from 'react';
-import { CATALOG } from '@/data/catalog';
 import { getVerdict } from '@/data/pricing';
-import { db, savedTotal } from '@/data/store';
+import { db, productOf, savedTotal } from '@/data/store';
 import { useDB } from '@/hooks/useDB';
 import { fmt } from '@/lib/format';
 import { useToast } from '@/components/Toast';
 import { EmptyState, Thumb } from '@/components/shared';
-import type { SavedEntry } from '@/types';
+import type { ProductInfo, SavedEntry } from '@/types';
 
 interface SavedProps {
-  onAnalyze: (link: string) => void;
+  onOpen: (product: ProductInfo) => void;
 }
 
-export function Saved({ onAnalyze }: SavedProps) {
+export function Saved({ onOpen }: SavedProps) {
   const data = useDB();
   const toast = useToast();
 
-  const remove = (id: SavedEntry['id']) => {
+  const remove = (id: string) => {
     db.removeSaved(id);
     toast('저장 목록에서 삭제했어요');
   };
+
+  const items = data.saved
+    .map(s => ({ entry: s, product: productOf(data, s.id) }))
+    .filter((x): x is { entry: SavedEntry; product: ProductInfo } => !!x.product);
 
   return (
     <div className="pm-screen">
       <header className="pm-saved-head">
         <h1 className="pm-saved-title">저장한 상품</h1>
         <span className="pm-saved-sub">
-          총 {data.saved.length}개 · 지금 다 사면 <b>{fmt(savedTotal(data))}</b> 아껴요
+          총 {items.length}개 · 지금 다 사면 <b>{fmt(savedTotal(data))}</b> 아껴요
         </span>
       </header>
       <div className="pm-saved-scroll">
-        {data.saved.length > 0 ? (
-          data.saved.map(s => (
+        {items.length > 0 ? (
+          items.map(({ entry, product }) => (
             <SavedItem
-              key={s.id}
-              entry={s}
-              alertOn={!!data.alerts[s.id]}
-              onOpen={onAnalyze}
+              key={entry.id}
+              entry={entry}
+              product={product}
+              alertOn={!!data.alerts[entry.id]}
+              onOpen={onOpen}
               onRemove={remove}
             />
           ))
@@ -55,15 +59,15 @@ export function Saved({ onAnalyze }: SavedProps) {
 
 interface SavedItemProps {
   entry: SavedEntry;
+  product: ProductInfo;
   alertOn: boolean;
-  onOpen: (link: string) => void;
-  onRemove: (id: SavedEntry['id']) => void;
+  onOpen: (p: ProductInfo) => void;
+  onRemove: (id: string) => void;
 }
 
-const SavedItem = memo(function SavedItem({ entry: s, alertOn, onOpen, onRemove }: SavedItemProps) {
-  const sp = CATALOG[s.id];
+const SavedItem = memo(function SavedItem({ entry: s, product: sp, alertOn, onOpen, onRemove }: SavedItemProps) {
   const diff = sp.final - s.priceAtSave;
-  const verdict = getVerdict(s.id);
+  const verdict = getVerdict(sp.id, sp.final);
   const deltaTxt = diff < 0 ? `▼ ${fmt(-diff)} 하락` : diff > 0 ? `▲ ${fmt(diff)} 상승` : '가격 변동 없음';
   const deltaColor = diff < 0 ? '#3182F6' : diff > 0 ? '#F04452' : '#4E5968';
   const deltaBg = diff < 0 ? '#E8F1FE' : diff > 0 ? '#FEECEE' : '#F2F4F6';
@@ -73,12 +77,12 @@ const SavedItem = memo(function SavedItem({ entry: s, alertOn, onOpen, onRemove 
       className="pm-saved-item"
       role="button"
       tabIndex={0}
-      onClick={() => onOpen(`${sp.seller} ${sp.id}`)}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(`${sp.seller} ${sp.id}`); } }}
+      onClick={() => onOpen(sp)}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(sp); } }}
       aria-label={`${sp.name} 다시 분석`}
     >
       <span className="pm-saved-item-top">
-        <Thumb emoji={sp.emoji} />
+        <Thumb emoji={sp.emoji} image={sp.image} />
         <span className="pm-item-body">
           <span className="pm-item-name">{sp.name}</span>
           <span className="pm-item-meta">{sp.seller} · {alertOn ? '🔔 알림 켜짐' : '알림 꺼짐'}</span>
